@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hadith Authenticity Checker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg: #0c1010;
+  --surface: #131a1a;
+  --card: #192020;
+  --border: #243030;
+  --teal: #2dd4b0;
+  --teal-dim: rgba(45,212,176,0.12);
+  --teal-glow: rgba(45,212,176,0.25);
+  --red: #f07070;
+  --red-dim: rgba(240,112,112,0.12);
+  --yellow: #f0c060;
+  --yellow-dim: rgba(240,192,96,0.12);
+  --text: #dde8e8;
+  --muted: #6a8888;
+  --arabic: #b0d8d8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px 80px;
+}
+
+/* Subtle geometric background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(45,212,176,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(45,212,176,0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrapper {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 680px;
+}
+
+/* HEADER */
+header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.bismillah {
+  font-family: 'Amiri', serif;
+  font-size: 28px;
+  color: var(--teal);
+  margin-bottom: 20px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+header h1 {
+  font-family: 'Inter', sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+
+header p {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.6;
+}
+
+/* INPUT AREA */
+.input-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 20px;
+  transition: border-color 0.2s;
+}
+
+.input-card:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal-dim);
+}
+
+.input-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: block;
+}
+
+textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  resize: none;
+  min-height: 120px;
+  font-weight: 300;
+}
+
+textarea::placeholder {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.input-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.char-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: 'Inter', monospace;
+}
+
+/* CHECK BUTTON */
+.check-btn {
+  background: var(--teal);
+  color: #0c1010;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-btn:hover:not(:disabled) {
+  background: #3de8c0;
+  transform: translateY(-1px);
+}
+
+.check-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* LOADING */
+.loading {
+  display: none;
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.loading.visible { display: block; }
+
+.loader-ring {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--border);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading p {
+  color: var(--muted);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.loading-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  opacity: 0.6;
+}
+
+/* RESULT CARD */
+.result-card {
+  display: none;
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+
+.result-card.visible { display: block; }
+
+.result-verdict {
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.result-verdict.sahih   { background: var(--teal-dim); border-bottom: 1px solid rgba(45,212,176,0.2); }
+.result-verdict.daif    { background: var(--red-dim);  border-bottom: 1px solid rgba(240,112,112,0.2); }
+.result-verdict.mawdu   { background: var(--red-dim);  border-bottom: 1px solid rgba(240,112,112,0.2); }
+.result-verdict.hasan   { background: var(--yellow-dim); border-bottom: 1px solid rgba(240,192,96,0.2); }
+.result-verdict.unknown { background: rgba(106,136,136,0.1); border-bottom: 1px solid rgba(106,136,136,0.2); }
+
+.verdict-icon {
+  font-size: 36px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.verdict-text h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.verdict-text h2.sahih   { color: var(--teal); }
+.verdict-text h2.daif    { color: var(--red); }
+.verdict-text h2.mawdu   { color: var(--red); }
+.verdict-text h2.hasan   { color: var(--yellow); }
+.verdict-text h2.unknown { color: var(--muted); }
+
+.verdict-text p {
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.result-body {
+  padding: 24px 28px;
+}
+
+.result-section {
+  margin-bottom: 24px;
+}
+
+.result-section:last-child { margin-bottom: 0; }
+
+.result-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 8px;
+  opacity: 0.7;
+}
+
+.result-section p, .result-section-content {
+  font-size: 14px;
+  line-height: 1.75;
+  color: rgba(221,232,232,0.8);
+  font-weight: 300;
+}
+
+.hadith-echo {
+  font-family: 'Amiri', serif;
+  font-size: 15px;
+  color: var(--arabic);
+  line-height: 1.8;
+  padding: 16px;
+  background: rgba(45,212,176,0.05);
+  border-radius: 6px;
+  border-left: 3px solid var(--teal);
+  margin-bottom: 4px;
+  font-style: italic;
+}
+
+/* ERROR */
+.error-card {
+  display: none;
+  background: rgba(240,112,112,0.08);
+  border: 1px solid rgba(240,112,112,0.2);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  color: var(--red);
+  font-size: 14px;
+}
+.error-card.visible { display: block; }
+
+/* DISCLAIMER */
+.disclaimer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  padding: 0 12px;
+  opacity: 0.7;
+}
+
+.disclaimer strong { color: rgba(106,136,136,0.9); }
+
+/* EXAMPLES */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.example-chip {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Inter', sans-serif;
+}
+
+.example-chip:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-dim);
+}
+
+.examples-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 20px;
+  margin-bottom: 6px;
+  display: block;
+  opacity: 0.6;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 480px) {
+  header h1 { font-size: 22px; }
+  .bismillah { font-size: 22px; }
+  .result-verdict { padding: 18px 20px; }
+  .result-body { padding: 18px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+    <h1>Hadith Authenticity Checker</h1>
+    <p>Enter any hadith — in Arabic or English — and get a scholarly verdict on its authenticity.</p>
+  </header>
+
+  <!-- INPUT -->
+  <div class="input-card">
+    <label class="input-label" for="hadithInput">Enter Hadith</label>
+    <textarea
+      id="hadithInput"
+      placeholder='e.g. "The Prophet ﷺ said: Actions are judged by intentions..." or paste in Arabic'
+      oninput="onInput()"
+    ></textarea>
+    <div class="input-footer">
+      <span class="char-count" id="charCount">0 characters</span>
+      <button class="check-btn" id="checkBtn" onclick="checkHadith()" disabled>
+        <span>Check Authenticity</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- EXAMPLE CHIPS -->
+  <span class="examples-label">Try an example</span>
+  <div class="examples">
+    <button class="example-chip" onclick="fillExample(0)">Actions by intentions</button>
+    <button class="example-chip" onclick="fillExample(1)">Seeking knowledge in China</button>
+    <button class="example-chip" onclick="fillExample(2)">Cleanliness is half of faith</button>
+    <button class="example-chip" onclick="fillExample(3)">Love for your brother what you love for yourself</button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading" style="margin-top:24px;">
+    <div class="loader-ring"></div>
+    <p>Consulting the scholars...</p>
+    <p class="loading-sub">Checking chains of narration (isnād) and scholarly consensus</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-card" id="errorCard" style="margin-top:24px;">
+    ⚠️ <span id="errorMsg"></span>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-card" id="resultCard" style="margin-top:24px;">
+    <div class="result-verdict" id="resultVerdict">
+      <div class="verdict-icon" id="verdictIcon"></div>
+      <div class="verdict-text">
+        <h2 id="verdictTitle"></h2>
+        <p id="verdictSub"></p>
+      </div>
+    </div>
+    <div class="result-body" id="resultBody"></div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <p class="disclaimer" style="margin-top: 32px;">
+    <strong>Note:</strong> This tool uses AI to provide general guidance based on classical hadith scholarship. For religious rulings, always refer to qualified scholars. May Allah ﷻ guide us to authentic knowledge. 🤲
+  </p>
+
+</div>
+
+<script>
+const EXAMPLES = [
+  `"Indeed, actions are judged by intentions, and every person will get the reward according to what he has intended." (Reported by Bukhari and Muslim)`,
+  `"Seek knowledge even if you have to go to China."`,
+  `"Cleanliness is half of faith."`,
+  `"None of you truly believes until he loves for his brother what he loves for himself."`
+];
+
+function fillExample(i) {
+  const ta = document.getElementById('hadithInput');
+  ta.value = EXAMPLES[i];
+  onInput();
+  ta.focus();
+}
+
+function onInput() {
+  const val = document.getElementById('hadithInput').value.trim();
+  document.getElementById('charCount').textContent = val.length + ' characters';
+  document.getElementById('checkBtn').disabled = val.length < 10;
+}
+
+function getVerdictClass(verdict) {
+  const v = verdict.toLowerCase();
+  if (v.includes('sahih') || v.includes('authentic')) return 'sahih';
+  if (v.includes('hasan') || v.includes('good')) return 'hasan';
+  if (v.includes('mawdu') || v.includes('fabricated') || v.includes('forged')) return 'mawdu';
+  if (v.includes('da\'if') || v.includes('daif') || v.includes('weak')) return 'daif';
+  return 'unknown';
+}
+
+function getVerdictIcon(cls) {
+  return { sahih:'✅', hasan:'🟡', daif:'⚠️', mawdu:'❌', unknown:'🔍' }[cls] || '🔍';
+}
+
+function getVerdictSubtitle(cls) {
+  return {
+    sahih:  'This hadith has a sound chain of narration',
+    hasan:  'This hadith is good — acceptable but not the strongest',
+    daif:   'This hadith has weaknesses in its chain',
+    mawdu:  'This hadith is considered fabricated / forged',
+    unknown:'The authenticity requires further scholarly review'
+  }[cls] || '';
+}
+
+async function checkHadith() {
+  const hadith = document.getElementById('hadithInput').value.trim();
+  if (!hadith) return;
+
+  // Reset UI
+  document.getElementById('loading').classList.add('visible');
+  document.getElementById('resultCard').classList.remove('visible');
+  document.getElementById('errorCard').classList.remove('visible');
+  document.getElementById('checkBtn').disabled = true;
+
+  const SYSTEM_PROMPT = `You are a classical Islamic hadith scholar with deep expertise in the science of hadith ('ilm al-hadith). Your task is to analyze the authenticity of a hadith provided by the user.
+
+Respond ONLY with a JSON object — no markdown, no backticks, no extra text. The JSON must have exactly these fields:
+
+{
+  "verdict": "one of: Sahih / Hasan / Da'if / Mawdu' (Fabricated) / Uncertain",
+  "arabic_grade": "the Arabic term for the grade, e.g. صحيح or حسن or ضعيف or موضوع",
+  "source": "which hadith collection(s) it appears in, if known (e.g. Bukhari, Muslim, Abu Dawud, etc.)",
+  "narrator_chain": "brief note on the chain of narrators (isnād) if known",
+  "scholar_opinions": "what major hadith scholars (e.g. al-Albani, Ibn Hajar, al-Nawawi, Shu'ayb al-Arna'ut) have said about it",
+  "explanation": "2-3 sentences explaining WHY this grade was given — what's strong or weak about it",
+  "warning": "if this is a commonly misquoted or misattributed hadith, note that here. Otherwise leave empty string.",
+  "confidence": "how confident you are: High / Medium / Low"
+}
+
+Be honest. If you are not sure, say Uncertain. Never fabricate scholarly opinions.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: `Please check this hadith:\n\n${hadith}` }]
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || 'API error');
+    }
+
+    const rawText = data.content.map(b => b.text || '').join('').trim()
+      .replace(/```json|```/g, '').trim();
+
+    let result;
+    try {
+      result = JSON.parse(rawText);
+    } catch {
+      throw new Error('Could not parse the response. Please try again.');
+    }
+
+    renderResult(result, hadith);
+
+  } catch (err) {
+    document.getElementById('errorMsg').textContent = err.message || 'Something went wrong. Please try again.';
+    document.getElementById('errorCard').classList.add('visible');
+  } finally {
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('checkBtn').disabled = false;
+  }
+}
+
+function renderResult(r, originalHadith) {
+  const cls = getVerdictClass(r.verdict || '');
+  const icon = getVerdictIcon(cls);
+  const sub = getVerdictSubtitle(cls);
+
+  // Verdict banner
+  const verdictEl = document.getElementById('resultVerdict');
+  verdictEl.className = 'result-verdict ' + cls;
+  document.getElementById('verdictIcon').textContent = icon;
+  const titleEl = document.getElementById('verdictTitle');
+  titleEl.className = cls;
+  titleEl.textContent = (r.verdict || 'Unknown') + (r.arabic_grade ? `  —  ${r.arabic_grade}` : '');
+  document.getElementById('verdictSub').textContent = sub;
+
+  // Body
+  const body = document.getElementById('resultBody');
+  const confColor = { High: '#2dd4b0', Medium: '#f0c060', Low: '#f07070' }[r.confidence] || '#6a8888';
+
+  const rows = [
+    r.source          && ['📚 Source / Collection', r.source],
+    r.narrator_chain  && ['🔗 Chain of Narration (Isnād)', r.narrator_chain],
+    r.scholar_opinions&& ['🎓 Scholar Opinions', r.scholar_opinions],
+    r.explanation     && ['🔎 Why This Grade', r.explanation],
+    r.warning         && ['⚠️ Common Misconception', r.warning],
+    r.confidence      && ['📊 Confidence Level', `<span style="color:${confColor};font-weight:600;">${r.confidence}</span>`],
+  ].filter(Boolean);
+
+  body.innerHTML = `
+    <div class="result-section">
+      <div class="result-section-label">Hadith Checked</div>
+      <div class="hadith-echo">${escHtml(originalHadith)}</div>
+    </div>
+    ${rows.map(([label, val]) => `
+      <div class="result-section">
+        <div class="result-section-label">${label}</div>
+        <div class="result-section-content">${val}</div>
+      </div>
+    `).join('')}
+  `;
+
+  document.getElementById('resultCard').classList.add('visible');
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
